@@ -50,6 +50,7 @@ summary_table <- fg_data %>%
 cat("Descriptive statistics of FG% (%) by group:\n")
 print(summary_table)
 cat("\n")
+write_csv(summary_table, "summary_table.csv")
 
 # ---- 4. Visualisation -------------------------------------------------------
 # Main plot: boxplot of FG% by group, with individual players overlaid
@@ -82,7 +83,7 @@ hist_plot <- ggplot(fg_data, aes(x = FG_pct, fill = Group)) +
   geom_histogram(binwidth = binwidth, boundary = 0, colour = "white", alpha = 0.8) +
   geom_line(data = normal_curves, aes(x = x, y = y), colour = "black",
             linewidth = 0.8, inherit.aes = FALSE) +
-  facet_wrap(~ Group, ncol = 1) +
+  facet_wrap(~ Group, ncol = 1, scales = "free_y") +
   scale_fill_manual(values = c(Centre = "#1f77b4", Guard = "#ff7f0e")) +
   labs(title = "Distribution of field goal percentage by position group, 2022-23",
        subtitle = "Black line = normal curve with the group's mean and standard deviation",
@@ -112,6 +113,18 @@ t_result <- t.test(FG_pct ~ Group, data = fg_data,
                    alternative = "two.sided", var.equal = FALSE)
 cat("Welch two-sample t-test of FG% by position group:\n")
 print(t_result)
+
+cat("Difference in means (Centre - Guard):",
+    round(diff(rev(t_result$estimate)), 2), "percentage points\n")
+
+# Effect size: Cohen's d using the pooled standard deviation (base R).
+n_c  <- summary_table$n[summary_table$Group == "Centre"]
+n_g  <- summary_table$n[summary_table$Group == "Guard"]
+sd_c <- summary_table$sd[summary_table$Group == "Centre"]
+sd_g <- summary_table$sd[summary_table$Group == "Guard"]
+pooled_sd <- sqrt(((n_c - 1) * sd_c^2 + (n_g - 1) * sd_g^2) / (n_c + n_g - 2))
+cohens_d  <- diff(rev(t_result$estimate)) / pooled_sd
+cat("Cohen's d:", round(cohens_d, 2), "\n\n")
 
 if (t_result$p.value < 0.05) {
   cat("Decision: p-value < 0.05, so the null hypothesis is rejected.\n")
