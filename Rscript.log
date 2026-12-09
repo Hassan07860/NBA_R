@@ -1,0 +1,53 @@
+── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
+✔ dplyr     1.2.1     ✔ readr     2.2.0
+✔ forcats   1.0.1     ✔ stringr   1.6.0
+✔ ggplot2   4.0.5     ✔ tibble    3.3.1
+✔ lubridate 1.9.5     ✔ tidyr     1.3.2
+✔ purrr     1.2.2     
+── Conflicts ────────────────────────────────────────── tidyverse_conflicts() ──
+✖ dplyr::filter() masks stats::filter()
+✖ dplyr::lag()    masks stats::lag()
+ℹ Use the conflicted package (<http://conflicted.r-lib.org/>) to force all conflicts to become errors
+Players after cleaning (all positions): 539 
+Players in the analysis sample: 255 
+
+Descriptive statistics of FG% (%) by group:
+# A tibble: 2 × 7
+  Group      n  mean    sd median   min   max
+  <fct>  <int> <dbl> <dbl>  <dbl> <dbl> <dbl>
+1 Centre    88  57.6  8.54   55.8  38.5  81.9
+2 Guard    167  43.9  4.68   43.9  32.1  59.4
+
+Shapiro-Wilk normality test, Centres:
+
+	Shapiro-Wilk normality test
+
+data:  fg_data$FG_pct[fg_data$Group == "Centre"]
+W = 0.9774, p-value = 0.127
+
+Shapiro-Wilk normality test, Guards:
+
+	Shapiro-Wilk normality test
+
+data:  fg_data$FG_pct[fg_data$Group == "Guard"]
+W = 0.99145, p-value = 0.4214
+
+Ratio of variances (Centre / Guard): 3.333 
+
+Welch two-sample t-test of FG% by position group:
+
+	Welch Two Sample t-test
+
+data:  FG_pct by Group
+t = 13.956, df = 115.18, p-value < 2.2e-16
+alternative hypothesis: true difference in means between group Centre and group Guard is not equal to 0
+95 percent confidence interval:
+ 11.73167 15.61278
+sample estimates:
+mean in group Centre  mean in group Guard 
+            57.59318             43.92096 
+
+Difference in means (Centre - Guard): 13.67 percentage points
+Cohen's d: 2.18 
+
+Decision: p-value < 0.05, so the null hypothesis is rejected.
