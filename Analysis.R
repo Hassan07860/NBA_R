@@ -52,6 +52,28 @@ print(summary_table)
 cat("\n")
 write_csv(summary_table, "summary_table.csv")
 
+# Quartiles and overlap between the groups (used to describe Figure 1).
+cat("Quartiles of FG% (%) by group:\n")
+print(fg_data %>% group_by(Group) %>%
+        summarise(Q1 = quantile(FG_pct, 0.25), Q3 = quantile(FG_pct, 0.75),
+                  .groups = "drop"))
+centre_median <- median(fg_data$FG_pct[fg_data$Group == "Centre"])
+cat("Guards with FG% at or above the centre median:",
+    sum(fg_data$FG_pct[fg_data$Group == "Guard"] >= centre_median), "of",
+    sum(fg_data$Group == "Guard"), "\n\n")
+
+# Three-point shooting among centres, to describe their differing roles.
+centres <- fg_data %>% filter(Group == "Centre")
+cat("Centres attempting at least one 3-pointer per game:",
+    sum(centres$`3PA` >= 1), "of", nrow(centres), "\n")
+cat("Mean FG% (%) of centres by 3-point volume:\n")
+print(centres %>%
+        mutate(Three_point_volume = if_else(`3PA` >= 1, "1+ 3PA per game",
+                                            "Under 1 3PA per game")) %>%
+        group_by(Three_point_volume) %>%
+        summarise(n = n(), mean_FG_pct = mean(FG_pct), .groups = "drop"))
+cat("\n")
+
 # ---- 4. Visualisation -------------------------------------------------------
 # Main plot: boxplot of FG% by group, with individual players overlaid
 # and group means marked by a diamond.
@@ -131,3 +153,21 @@ if (t_result$p.value < 0.05) {
 } else {
   cat("Decision: p-value >= 0.05, so the null hypothesis is not rejected.\n")
 }
+
+# ---- 7. Sensitivity check ---------------------------------------------------
+# Repeat the Welch t-test under different inclusion thresholds to confirm the
+# conclusion does not depend on the chosen cut-off.
+cat("\nSensitivity check: Welch t-test under different inclusion thresholds\n")
+thresholds <- tibble(min_games = c(0, 10, 20, 20), min_fga = c(0, 1, 2, 3))
+sensitivity <- thresholds %>%
+  mutate(result = map2(min_games, min_fga, function(g, f) {
+    d <- nba %>%
+      filter(Pos %in% c("C", "PG", "SG"), G >= g, FGA >= f, !is.na(`FG%`)) %>%
+      mutate(Group = if_else(Pos == "C", "Centre", "Guard"))
+    tt <- t.test(`FG%` ~ Group, data = d, var.equal = FALSE)
+    tibble(n_centre = sum(d$Group == "Centre"), n_guard = sum(d$Group == "Guard"),
+           mean_diff_pp = unname(diff(rev(tt$estimate))) * 100,
+           t = unname(tt$statistic), p_value = tt$p.value)
+  })) %>%
+  unnest(result)
+print(sensitivity, width = Inf)
